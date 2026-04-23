@@ -1,0 +1,1 @@
+# stdlib + pure-float physics by default. Optional: numpy, scipy
