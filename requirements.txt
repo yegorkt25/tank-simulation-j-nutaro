@@ -1,1 +1,3 @@
 # stdlib + pure-float physics by default. Optional: numpy, scipy
+# Visualization (top-down pygame window): python -m tank_sim.viz
+pygame>=2.5.0

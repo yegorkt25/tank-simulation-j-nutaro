@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from tank_sim.physics.derivatives import is_turning, make_dynamics
 from tank_sim.physics.parameters import TankPhysicalParameters
 from tank_sim.physics.state import STATE_SIZE, TankPhysicsState
@@ -13,6 +15,13 @@ def _vadd(a: list[float], b: list[float]) -> list[float]:
 
 def _svmul(s: float, a: list[float]) -> list[float]:
     return [s * t for t in a]
+
+
+def wrap_pi(angle: float) -> float:
+    """Map heading to ``(-π, π]`` so trig in the kinematic block stays well-conditioned."""
+    if not math.isfinite(angle):
+        return 0.0
+    return (angle + math.pi) % (2.0 * math.pi) - math.pi
 
 
 def finalize_omega_for_not_turning(
@@ -43,7 +52,15 @@ def rk4_step(
     k4 = f(_vadd(y0, _svmul(dt, k3)))
     h = dt / 6.0
     y1 = [y0[i] + h * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]) for i in range(STATE_SIZE)]
+    if not all(math.isfinite(c) for c in y1):
+        return finalize_omega_for_not_turning(s.copy(), p)
     out = TankPhysicsState.from_vector(y1)
+    # Viz / aggressive inputs: keep body rates bounded so θ does not overflow into inf (sin domain error).
+    out = out.with_values(
+        theta=wrap_pi(out.theta),
+        omega=max(-80.0, min(80.0, out.omega)),
+        v=max(-8.0, min(8.0, out.v)),
+    )
     return finalize_omega_for_not_turning(out, p)
 
 

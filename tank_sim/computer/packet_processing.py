@@ -43,6 +43,19 @@ class PacketProcessing(AtomicModel):
         if was_idle:
             self._sigma = SERVICE_TIME
 
+    def replace_queue_with(self, reg: MotorRegisters) -> None:
+        """
+        Abandon the FIFO and apply *reg* **directly** to the handler (``set_registers``),
+        with no 1.6 ms service wait.  Use when the (simulated) operator’s *latest* command
+        should win (e.g. local keyboard).  Relying on a fresh :meth:`enqueue` after a clear
+        can starve completion if the packet server’s σ does not get enough *non-interrupt* time
+        in one display frame, which looked like a dead tank.  The strict FIFO path remains
+        :meth:`enqueue` for UDP and batch experiments.
+        """
+        self._q.clear()
+        self._sigma = float("inf")
+        self._h.set_registers(reg)
+
     def _finish_head(self) -> None:
         """*Packet processed* (S4): pop head, apply, schedule next  σ  or idle."""
         if not self._q:

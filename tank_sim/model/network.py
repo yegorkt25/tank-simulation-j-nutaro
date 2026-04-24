@@ -125,19 +125,32 @@ class Tank(NetworkModel):
         """
         return self._primary_tank_physics.pose()
 
-    def enqueue_motor_register_packet(self, reg: MotorRegisters) -> None:
+    def enqueue_motor_register_packet(
+        self, reg: MotorRegisters, replace_queue: bool = False
+    ) -> None:
         """*Packet* into the computer’s **Packet processing** queue (Fig. 2.9, §2.2.4)."""
-        self._primary_computer.impl.enqueue_motor_register_packet(reg)
+        self._primary_computer.impl.enqueue_motor_register_packet(
+            reg, replace_queue=replace_queue
+        )
 
-    def enqueue_command(self, cmd: Union[MotorRegisters, CommandPacket]) -> None:
+    def enqueue_command(
+        self,
+        cmd: Union[MotorRegisters, CommandPacket],
+        *,
+        replace_queue: bool = False,
+    ) -> None:
         """
         *Packet* from the (real or simulated) operator: ``CommandPacket`` or
         ``MotorRegisters`` (§2.2.4; 10 bytes in the C++ case study).
+        If ``replace_queue`` is true, any packets still waiting in the packet server are
+        dropped so *cmd* is applied as soon as service can run (keyboard / game-style).
         """
         if isinstance(cmd, CommandPacket):
-            self.enqueue_motor_register_packet(cmd.to_motor_registers())
+            self.enqueue_motor_register_packet(
+                cmd.to_motor_registers(), replace_queue=replace_queue
+            )
         else:
-            self.enqueue_motor_register_packet(cmd)
+            self.enqueue_motor_register_packet(cmd, replace_queue=replace_queue)
 
     def advance(
         self,

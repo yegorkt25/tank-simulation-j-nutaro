@@ -18,13 +18,15 @@ class SimControl(SimEventListener, DisplayEventListener):
     """
     Coordinates ``Display``, ``Simulator``, ``Tank``, and ``UDPSocket``; implements
     ``run``, listener callbacks, and the fields shown in Fig. 2.10 (§2.3).
+
+    Pass ``display=`` to plug in a custom ``Display`` (e.g. ``PygameDisplay`` in ``tank_sim.viz``).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, display: Optional[Display] = None) -> None:
         self._has_quit: bool = False
         self._tzero: float = 0.0
         self._addr: Optional[str] = None
-        self.display: Display = Display()
+        self.display: Display = display if display is not None else Display()
         self.sock: UDPSocket = UDPSocket()
         self.tank: Tank = Tank()
         self.sim: Simulator = Simulator(model=self.tank)

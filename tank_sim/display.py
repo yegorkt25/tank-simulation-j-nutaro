@@ -54,13 +54,28 @@ class Display:
         """Redraw using ``_tank_pose``; default is a no-op (override for graphics)."""
         return
 
+    @staticmethod
+    def _normalize_command_char(raw: str) -> str:
+        """Map locale / numpad Unicode symbols to the ASCII tokens ``Display`` dispatches on."""
+        if not raw:
+            return ""
+        ch = raw[0]
+        # Unicode minus / dashes (SDL may send these instead of ASCII hyphen)
+        if ch in ("\u2212", "\u2013", "\u2014", "\u2010"):
+            ch = "-"
+        elif ch in ("\uff0b",):  # fullwidth plus
+            ch = "+"
+        elif ch.isalpha():
+            ch = ch.lower()
+        return ch
+
     def poll_events(self) -> None:
         """
         §2.3: process pending UI events and invoke ``DisplayEventListener`` callbacks
         (``q`` quit, ``r`` reset, ``+`` / ``-`` frequency).
         """
         while self._key_queue:
-            ch = self._key_queue.popleft().lower()
+            ch = self._normalize_command_char(self._key_queue.popleft())
             for L in self._listeners:
                 if ch == "q":
                     L.quit()

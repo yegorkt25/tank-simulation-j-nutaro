@@ -29,8 +29,11 @@ class CoupledComputer:
     def motor_voltages(self) -> tuple[float, float]:
         return self.handler.voltages()
 
-    def enqueue_motor_register_packet(self, reg: MotorRegisters) -> None:
-        self.packet.enqueue(reg)
+    def enqueue_motor_register_packet(self, reg: MotorRegisters, replace_queue: bool = False) -> None:
+        if replace_queue:
+            self.packet.replace_queue_with(reg)
+        else:
+            self.packet.enqueue(reg)
 
     def advance(self, t1: float) -> None:
         t = self.t

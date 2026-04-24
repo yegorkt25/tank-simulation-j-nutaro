@@ -95,8 +95,11 @@ def compute_derivatives(
         d_omega = 0.0
 
     d_theta = omega
-    d_x = v * math.sin(th)
-    d_y = v * math.cos(th)
+    # Use wrapped heading for ẋ, ẏ so very large θ (e.g. before post-step wrap) never hits sin/cos domain errors.
+    th_k = th if math.isfinite(th) else 0.0
+    th_k = (th_k + math.pi) % (2.0 * math.pi) - math.pi
+    d_x = v * math.sin(th_k)
+    d_y = v * math.cos(th_k)
 
     d_i_l = (1.0 / L) * (e_l - i_l * R - a_m * w_l)
     d_w_l = (1.0 / jg) * (a_m * i_l - w_l * Bg - rg * f_l)
